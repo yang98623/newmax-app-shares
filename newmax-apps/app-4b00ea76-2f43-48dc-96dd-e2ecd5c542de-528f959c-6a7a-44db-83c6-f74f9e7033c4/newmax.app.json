@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "id": "app-4b00ea76-2f43-48dc-96dd-e2ecd5c542de-528f959c-6a7a-44db-83c6-f74f9e7033c4",
+  "name": "医生运营看板",
+  "icon": "symbol:sticky_note_2:clay",
+  "version": "1.0.1",
+  "description": "直连业务库（rz_health_inquiry / rz_health_order）实时聚合的医生运营看板：每日接诊效率、问诊转化漏斗（含待支付/已取消）、上周同期/上月同期对比、医生四象限与医生榜（阈值统一、医生×成本率联动）、运营抓手与一键日报，以及先医后药成本率、贡献度分析与高成本品规监控；可移植运行环境（macOS 自带运行时、内嵌数据库驱动，Windows/Linux/Intel Mac 一键准备）；另附可选局域网 Web 模式（窗口顶栏「局域网」开关一键开启/停止，也可命令行启动；同网段浏览器经访问口令访问）；另提供离线一键部署安装包（scripts/build_offline_bundle.py 生成到 dist/：macOS-arm64 含自带运行时、通用版需本机 Python 3.9+；解压双击安装后在后台以局域网 Web 方式运行，安装与运行全程不联网、仅限内网分发，不含数据库凭据/口令/缓存）。",
+  "standard": {
+    "id": "newmax.local-app",
+    "version": "2026.09",
+    "runtimeApi": "^1.0.0",
+    "compatibility": "semver"
+  },
+  "builder": {
+    "status": "built",
+    "currentPhase": "snapshot",
+    "requirements": [
+      "独立窗口应用（window only），包含「接诊效率」与「先医后药成本率」两个看板页签",
+      "本地只读数据服务连接业务库 MySQL（rz_health_inquiry / rz_health_order 等，默认库 rz_health_inquiry），连接信息由用户在应用内填写并保存在应用数据目录，不写入源码",
+      "数据源为业务生产库实时聚合：构建缓存时只读查询 rz_health_inquiry.inquiry / inquiry_rx、rz_health_order.orders / order_item、rz_ih_hospital.sys_tenant、rz_health_goods.formulary_goods（替代原 bi_analysis 聚合表 business_operations / rzorder_v2），不写库",
+      "接诊效率看板：日期/问诊模式/互联网医院/渠道筛选；KPI 含较上周同期/上月同期变化（≤7 天按上周同期前移 7 天、>7 天按上月同期自然月对齐）；每日趋势与时段分布柱按互联网医院堆叠；互联网医院对比、超时未接诊明细、医生榜",
+      "问诊模式固定为「先医后药」「便捷用药」「组合」三类（问诊购药→先医后药，便捷购药/商城购药→便捷用药，组合购药→组合，其他不计入），默认「先医后药」；互联网医院仅含桃子、睿择、一线（SaaS 区分一线/桃子/睿择并划为互联网医院），问诊机构排除固生堂；筛选项定义为「互联网医院」",
+      "问诊转化漏斗：总单量 → 已开方 → 支付成功（已下单）；已开方后订单状态拆分含 待支付 / 已取消（占已开方比例，已下单后仍可能取消或待支付）；旧缓存明确提示并展示前三级；随筛选联动，给出占总量、环节转化率与流失单量",
+      "运营分析：同期对比（KPI 与医生级 Δ）、医生四象限（平均时长 × 开方率，气泡=单量）、医生榜视角（全部/较上期下滑/开方率偏低/时长偏高，阈值与后端统一）、医生 × 成本率联动列（最新月·先医后药，旧缓存提示待刷新补齐）",
+      "运营抓手与日报：阈值由后端 THRESHOLDS 统一提供（单量 ≥10、开方率低于整体 5pp、时长 ≥ 整体 1.5 倍、较同期下滑 ≥8pp、超时 ≥3 单）；接诊效率与成本率抓手自动生成建议；一键生成并复制当前口径日报文本",
+      "成本率看板：默认先医后药、最新月份（覆盖最近 6 个自然月）；加权成本率 = Σ采购额（order_item.total_origin_amount）÷ Σ商品总金额（order_item.total_amount）；月度/每日趋势、订单类型对比、渠道/项目/医院/风险类型的贡献度(pp)与贡献条、高成本品规榜与 >100% 异常；doctorLink 供医生联动",
+      "数据缓存与手动刷新；效率缓存自动判断日期（跨过每日 10:45 切点后自动重拉）；明确标注数据来源（业务库实时聚合）、问诊有效业务日与动销最新订单时间",
+      "可选局域网 Web 模式：通过 scripts/start_web.py 或应用窗口顶栏「局域网」开关在本机启动/停止同源 Web 服务（默认 0.0.0.0:8765），同网段浏览器经访问口令换取 HttpOnly 会话 Cookie 后使用；未登录访问 /api/* 与 /health 返回 401；Web 模式下禁止修改数据库连接（POST /api/config → 403）、禁止控制服务开关（/api/web/* → 403）；开关面板显示局域网地址、访问口令，并可复制群通知话术；不改变 NewMax 窗口形态、权限与能力声明",
+      "可移植运行环境：后端仅依赖 Python 标准库与应用内嵌的纯 Python pymysql（backend/vendor/pymysql，免 pip）；macOS 应用自带可重定位运行时 backend/runtime/python（Python 3.13，无符号链接）；manifest.services.executable 声明 darwin/win32/linux 三平台路径；scripts/setup_runtime.py 为 Windows/Linux/Intel Mac 离线创建 backend/.venv 并校验；服务器/启动脚本兼容 Windows 文件锁、进程存活检测与子进程；应用源码不包含本机 .venv、数据库凭据与缓存",
+      "离线一键部署安装包（仅限内网分发）：scripts/build_offline_bundle.py 离线产出 dist/ 下两个 zip（macOS-arm64 含自带运行时；通用版不含运行时，Windows/Linux/Intel Mac 用本机 Python 3.9+ 创建 backend/.venv）及 SHA256SUMS/说明；解压后双击「一键安装并启动」(.command/.bat) 安装到 ~/.doctor-ops-board 并后台启动同源 Web 服务（默认 0.0.0.0:8765），首次交互引导填写只读 MySQL 连接（可跳过稍后用「配置数据库」/set-db），提供启动/停止/状态/查看与修改口令/换端口/卸载命令；升级先停旧服务再覆盖并保留 data/；安装包不含 config.json、缓存、访问口令、.venv、测试与开发文档；构建后安全扫描拒绝敏感文件、本机数据路径、真实数据库主机/密码与符号链接"
+    ],
+    "assumptions": [
+      "MySQL 地址可能随 DHCP 变化，故连接信息在应用内可修改；默认只读账号查询，不写库",
+      "单量按业务库 inquiry 问诊记录计（排除名称含「测试」的渠道）；问诊时长 = finish_date − gmt_created（仅对有完诊日期的单计算）；平均时长 < 120 秒标注为秒接类",
+      "成本率按商品总金额加权，仅统计支付成功/已完成订单（order_status∈{1,2}）并排除测试渠道；覆盖最近 6 个自然月，默认取最新月；销售额 = order_item.total_amount、采购额 = order_item.total_origin_amount，>100% 异常按行级采购额 > 商品金额统计",
+      "漏斗口径：总单量 → 已开方（inquiry.rx_status=1）→ 支付成功（已下单，inquiry_rx.order_status∈{1,2}）；已开方后订单状态为 支付成功 / 待支付（order_status=0）/ 已取消（order_status=-1），同一问诊有多条处方时按 支付成功 > 待支付 > 已取消 取优先状态；环节转化率 = 本环节 ÷ 上一环节",
+      "对比基准：≤7 天按上周同期、>7 天按上月同期（月末夹紧）；缓存不覆盖时不显示；阈值见 THRESHOLDS（下滑阈值由 10pp 调为 8pp）",
+      "贡献度(pp) = 组销售额占比 ×（组成本率 − 整体成本率），各组贡献之和约为 0；医生辅导类抓手仅在人工问诊（整体平均时长 ≥ 5 分钟）时输出",
+      "业务库为只读实时数据：效率缓存保留每日 10:45 切点自动重拉（重建后不重复重拉），成本缓存按 TTL 3 小时；问诊有效业务日按最近有实质问诊量的日期确定（当前 2026-12-09），尾部零星记录不参与默认近 7 天",
+      "局域网 Web 模式仅限可信局域网（HTTP 明文、无 HTTPS），不进入 manifest.services；运行目录为 <appData>/web（首次复制 config.json 与现有缓存，之后与 NewMax 窗口各自独立刷新）；访问口令保存在 <appData>/web/web_auth.json（0600），会话在服务重启后失效需重新输入口令；窗口顶栏「局域网」开关通过本地 Bearer 接口 /api/web/start|stop|status 以独立进程会话拉起/停止 Web 服务（关闭 NewMax 窗口后仍运行，直到关闭开关、命令行 --stop 或电脑重启）；电脑休眠/关机或换 Wi-Fi 后局域网地址可能不可用",
+      "分享仅携带应用源码与声明权限；接收方需自行填写只读 MySQL 连接（其电脑需能访问公司内网数据库），首次打开重建本机缓存；macOS Apple Silicon 接收方开箱即用，Windows/Linux/Intel Mac 需先执行 python scripts/setup_runtime.py 生成 backend/.venv（离线，无需 pip）",
+      "Windows / Linux / Intel Mac 真机验证尚未执行（2026-12-21 用户选择暂不验证）：已提供一键验证脚本 scripts/verify_windows.ps1 与 scripts/verify_windows.py（在 Windows 上离线创建 backend/.venv、跑全部单测、模拟宿主启动窗口后端与 Web 模式并输出 verify_windows_report.txt）",
+      "离线一键部署包（v9）为独立局域网 Web 版：安装目录默认 ~/.doctor-ops-board（app/ 与 data/，数据目录即 --data-dir，保存 config.json、web_auth.json、缓存与 server.log）；桌面/安装目录入口带 marker，不覆盖非本应用同名文件；安装器与解压包不携带本机数据目录；构建与安装不访问公网；分发仅限 U 盘/公司内网共享盘/局域网拷贝，不得上传公网",
+      "离线部署包未签名（macOS 首次需右键→打开，Windows 可能提示 SmartScreen）；Windows/Linux/Intel Mac 未在真实机器上运行（通用版离线创建 backend/.venv 路径仅在 macOS + 系统 Python 上实测）；dist/ 内安装包不随 NewMax 应用源码分享自动外发，分享源码时请勿附带 dist/ 与 <appData>",
+      "业务库维度映射：互联网医院按 inquiry.agency（1 桃子 / 3 固生堂 / 4 睿择）与 agency=5 的 SaaS 租户 rz_ih_hospital.sys_tenant 归一（桃子/睿择/一线，仅接诊效率保留这三家）；问诊模式按 inquiry.consultation_mode 归一（1 问诊购药、2 带药问诊→先医后药；3 便捷购药、5 商城购药→便捷用药；4 组合购药→组合；0 其他不计入）；成本率医生取 inquiry.doctor_name（与 order_rx.docker_name 一致，按姓名与医生榜匹配）；风险类型取 rz_health_goods.formulary_goods.risk_label；订单类型 1 先医后药 / 2 便捷用药 / 3 组合商品 / 10 选药问诊 / 12 新福利商城，13+ 新增类型保留编号名称",
+      "业务库只读连接信息仅保存于本机 <appData>/config.json（0600），不写入源码、文档或分享包；首次构建效率缓存约 30 秒、成本率缓存约 75 秒（最近 6 个自然月并行聚合），之后命中本地缓存（TTL 3 小时）"
+    ],
+    "acceptanceCriteria": [
+      "应用以独立窗口打开；未配置数据库时显示连接设置表单，保存并测试成功后进入看板",
+      "接诊效率看板展示总单量、平均问诊时长、开方率、下单率、均单额、超时未接诊及较上周同期/上月同期变化（≤7 天按上周同期、>7 天按上月同期），并随日期、问诊模式（全部模式/先医后药/便捷用药/组合，默认先医后药）、互联网医院（全部互联网医院/桃子/睿择/一线，不含固生堂）、渠道筛选更新；每日趋势与时段分布柱按互联网医院堆叠",
+      "接诊效率页展示「问诊转化漏斗」：总单量 → 已开方 → 支付成功（已下单），已开方后订单状态拆分显示 待支付 / 已取消（占已开方比例，新缓存补齐）；随筛选联动并给出占总量、环节转化率与流失单量；旧缓存时明确提示订单状态需刷新数据",
+      "接诊效率页提供医生四象限（平均时长 × 开方率，气泡=单量，含整体均值线与象限标注）与医生榜较上周同期/上月同期变化（单量/开方率/时长 Δ）、医生 × 成本率联动列（最新月 · 先医后药，旧缓存提示待刷新补齐）及「全部/较上期下滑/开方率偏低/时长偏高」视角切换（阈值与后端 THRESHOLDS 统一）",
+      "接诊效率页「运营抓手」按统一阈值（单量 ≥10、开方率低于整体 5pp、时长 ≥ 整体 1.5 倍、较同期下滑 ≥8pp、超时 ≥3 单）列出超时未接诊集中、低开方率医生、平均时长偏高医生、较同期下滑医生等可执行项（含对象、数据与建议动作）；「复制日报」生成并展示当前筛选口径的日报文本（含 KPI、漏斗与订单状态、医院对比、同期对比、抓手）",
+      "先医后药成本率看板默认展示最新可用月份（最近 6 个自然月中的最新月）先医后药加权成本率（由业务库订单/明细实时聚合）、月度趋势、订单类型对比与维度拆解；维度表与贡献条展示各渠道/项目/医院/风险类型对整体成本率的贡献度（pp），切换维度生效",
+      "成本率页「成本率抓手」列出首要拉高项、高成本品规与 >100% 异常；「复制日报」生成当前成本率口径的播报文本（含销售额、成本率、趋势、渠道贡献、抓手）；医生联动 doctorLink 口径固定最新月 · 先医后药",
+      "加载中、错误、空数据状态有清晰提示与重试入口；效率缓存自动判断日期（跨过每日 10:45 日更切点后自动重拉，TTL 内同样重拉）且再次加载命中本地缓存；界面注明数据来源（业务库实时聚合）与数据截止（问诊有效业务日 2026-12-09、成本率最新有效日 2026-12-09）",
+      "局域网 Web 模式：运行 scripts/start_web.py 后，同网段浏览器访问 http://<本机IP>:8765/ 显示「局域网访问验证」口令框；错误口令被拒绝，正确口令进入看板并可正常查看两页签数据（未登录直接请求 /api/* 返回 401）；Web 模式下「连接设置」隐藏且 POST /api/config 返回 403；NewMax 独立窗口应用行为不变",
+      "局域网访问开关：NewMax 窗口顶栏提供「局域网：关/开」开关（role=switch）；点击后启动/停止同网段 Web 服务并更新开关状态，运行中在面板展示局域网地址、访问口令与「复制群通知话术」按钮，面板收起时显示「地址/口令」快捷入口可重新展开；关闭开关后该端口不可访问；Web 模式下开关隐藏且登录后访问 /api/web/* 返回 403（未登录返回 401）",
+      "可移植运行环境：删除本机专属 backend/.venv 后应用可正常预览并加载数据；后端与窗口开关启动的 Web 服务均由应用自带可重定位运行时 backend/runtime/python/bin/python3.13 启动且接口正常；pymysql 内嵌于 backend/vendor 无需 pip；运行时目录无符号链接；manifest.services.executable 声明 darwin/win32/linux 且 realpath 在应用目录内；python scripts/setup_runtime.py --check 通过且能在模拟的全新机器上离线创建 backend/.venv 并校验后端可导入",
+      "离线一键部署安装包：构建脚本产出 macOS-arm64 与通用版两个 zip 及 SHA256SUMS（不联网、无符号链接），包内不含数据库凭据、缓存、访问口令与测试/开发文档；在临时 HOME 与随机端口上真实执行安装/启动/登录/改口令/配置数据库/停止/换端口/升级/卸载全部通过，升级保留配置与口令且不损坏自带运行时；通用版可用本机 Python 离线创建 backend/.venv 并正常启动"
+    ],
+    "buildTrace": [
+      {
+        "id": "acceptance-requirements",
+        "phase": "requirements",
+        "title": "Requirements accepted",
+        "status": "completed",
+        "summary": "12 acceptance criteria were checked against the app."
+      },
+      {
+        "id": "acceptance-plan",
+        "phase": "plan",
+        "title": "Build plan present",
+        "status": "completed",
+        "summary": "The app contract, including BUILD_PLAN.md, passed validation at acceptance."
+      },
+      {
+        "id": "acceptance-generate",
+        "phase": "generate",
+        "title": "Source generated",
+        "status": "completed",
+        "summary": "Accepted source revision 45db7c55b3b456293923f5856ed259291f8713a91e69218731be3cbdceb797fd."
+      },
+      {
+        "id": "acceptance-run",
+        "phase": "run",
+        "title": "Previewed in the real runtime",
+        "status": "completed",
+        "summary": "Inspected: window."
+      },
+      {
+        "id": "acceptance-validate",
+        "phase": "validate",
+        "title": "Acceptance checks passed",
+        "status": "completed",
+        "summary": "Every acceptance criterion has a passed check with observed evidence in ACCEPTANCE.md."
+      },
+      {
+        "id": "acceptance-snapshot",
+        "phase": "snapshot",
+        "title": "Accepted snapshot recorded",
+        "status": "completed",
+        "summary": "Acceptance is bound to source revision 45db7c55b3b456293923f5856ed259291f8713a91e69218731be3cbdceb797fd."
+      }
+    ]
+  },
+  "runtime": "^1.0.0",
+  "entry": {
+    "frontend": "src/index.html"
+  },
+  "permissions": [
+    "files.appData"
+  ],
+  "requiredCapabilities": [
+    "files.appData"
+  ],
+  "shortcuts": [
+    {
+      "surface": "newmax.sidebar",
+      "title": "医生运营看板",
+      "icon": "symbol:sticky_note_2:clay"
+    }
+  ],
+  "services": [
+    {
+      "id": "api",
+      "name": "医生运营看板本地数据服务",
+      "executable": {
+        "darwin": "backend/runtime/python/bin/python3.13",
+        "win32": "backend/.venv/Scripts/python.exe",
+        "linux": "backend/.venv/bin/python"
+      },
+      "entry": "backend/server.py",
+      "args": [
+        "--data-dir",
+        "${appData}"
+      ],
+      "readiness": {
+        "connectionFile": "connection.json",
+        "healthPath": "/health"
+      },
+      "startupTimeoutMs": 20000
+    }
+  ],
+  "createdAt": "2026-12-21T05:04:33.652Z",
+  "updatedAt": "2026-12-21T06:07:03.411Z"
+}

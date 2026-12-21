@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>医生运营看板</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1 id="app-name">医生运营看板</h1>
+    </div>
+    <div class="statusline" id="data-status" aria-live="polite"></div>
+    <div class="top-actions">
+      <button type="button" class="btn" id="btn-copy">复制日报</button>
+      <button type="button" class="btn" id="btn-refresh">刷新数据</button>
+      <button type="button" class="btn web-switch" id="btn-web" role="switch" aria-checked="false" aria-label="局域网访问：已关闭" title="开启或关闭局域网 Web 访问" hidden>
+        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        <span id="btn-web-label">局域网：关</span>
+      </button>
+      <button type="button" class="btn ghost web-info" id="btn-web-info" title="查看局域网地址与访问口令" hidden>地址/口令</button>
+      <button type="button" class="btn ghost" id="btn-config">连接设置</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="看板模块">
+    <button type="button" role="tab" id="tab-eff" class="tab" aria-selected="true" aria-controls="page-eff">接诊效率</button>
+    <button type="button" role="tab" id="tab-cost" class="tab" aria-selected="false" aria-controls="page-cost" tabindex="-1">先医后药成本率</button>
+  </nav>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+  <div id="loading-line" class="loading-line" aria-hidden="true"></div>
+
+  <section id="report-panel" class="report-panel" hidden aria-label="日报文本">
+    <div class="report-head">
+      <strong id="report-title">日报文本</strong>
+      <span class="muted" id="report-status"></span>
+      <span class="report-actions">
+        <button type="button" class="btn small primary" id="report-copy">复制全文</button>
+        <button type="button" class="btn small ghost" id="report-close">关闭</button>
+      </span>
+    </div>
+    <textarea id="report-text" readonly rows="10" spellcheck="false"></textarea>
+  </section>
+
+  <section id="web-panel" class="web-panel" hidden aria-label="局域网访问">
+    <div class="web-head">
+      <strong>局域网访问</strong>
+      <span class="web-state" id="web-state"></span>
+      <span class="web-actions">
+        <button type="button" class="btn small ghost" id="web-close">收起</button>
+      </span>
+    </div>
+    <div id="web-body"></div>
+  </section>
+
+  <main id="main">
+    <section id="page-eff" class="page" role="tabpanel" aria-labelledby="tab-eff">
+      <div class="toolbar" aria-label="接诊效率筛选">
+        <div class="seg" role="group" aria-label="日期范围">
+          <button type="button" data-preset="latest">最新一天</button>
+          <button type="button" data-preset="7d" class="on">近 7 天</button>
+          <button type="button" data-preset="30d">近 30 天</button>
+          <button type="button" data-preset="month">本月</button>
+        </div>
+        <div class="field">
+          <label for="eff-from">开始日期</label>
+          <input type="date" id="eff-from" />
+        </div>
+        <div class="field">
+          <label for="eff-to">结束日期</label>
+          <input type="date" id="eff-to" />
+        </div>
+        <div class="field">
+          <label for="eff-mode">问诊模式</label>
+          <select id="eff-mode" aria-label="问诊模式"></select>
+        </div>
+        <div class="field">
+          <label for="eff-org">互联网医院</label>
+          <select id="eff-org" aria-label="互联网医院"></select>
+        </div>
+        <div class="field">
+          <label for="eff-ch">渠道</label>
+          <select id="eff-ch" aria-label="渠道"></select>
+        </div>
+      </div>
+      <p class="hint" id="eff-scope"></p>
+
+      <div id="eff-kpis" class="kpis" aria-live="polite"></div>
+
+      <section class="panel">
+        <h3>问诊转化漏斗 <span class="muted" id="eff-funnel-meta"></span></h3>
+        <div id="eff-funnel" class="funnel"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h3>运营抓手 <span class="muted" id="eff-actions-meta"></span></h3>
+        </div>
+        <div id="eff-actions" class="actions-list"></div>
+      </section>
+
+      <div class="grid2">
+        <section class="panel">
+          <h3>每日趋势 <span class="muted" id="eff-daily-meta"></span></h3>
+          <div class="chart" id="eff-daily-chart"></div>
+        </section>
+        <section class="panel">
+          <h3>互联网医院对比</h3>
+          <div class="tbl-wrap" id="eff-org-table"></div>
+        </section>
+      </div>
+
+      <div class="grid2">
+        <section class="panel">
+          <h3>时段分布 <span class="muted" id="eff-hour-meta"></span></h3>
+          <div class="chart" id="eff-hour-chart"></div>
+        </section>
+        <section class="panel">
+          <h3>超时未接诊 <span class="muted" id="eff-abn-meta"></span></h3>
+          <div class="tbl-wrap" id="eff-abn-table"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h3>医生四象限 <span class="muted" id="eff-quad-meta"></span></h3>
+        <div class="chart" id="eff-quadrant"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h3>医生榜 <span class="muted" id="eff-doc-meta"></span></h3>
+          <div class="doc-tools">
+            <div class="pill-tabs" id="doc-views" role="group" aria-label="医生榜视角">
+              <button type="button" data-view="all" aria-pressed="true">全部</button>
+              <button type="button" data-view="down" aria-pressed="false">较上期下滑</button>
+              <button type="button" data-view="lowrx" aria-pressed="false">开方率偏低</button>
+              <button type="button" data-view="slow" aria-pressed="false">时长偏高</button>
+            </div>
+            <div class="field inline">
+              <label class="sr-only" for="doc-search">搜索医生或互联网医院</label>
+              <input type="text" id="doc-search" placeholder="搜索医生或互联网医院" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+        <div class="tbl-wrap tbl-scroll" id="eff-doc-table"></div>
+      </section>
+
+      <p class="footnote" id="eff-note"></p>
+    </section>
+
+    <section id="page-cost" class="page" role="tabpanel" aria-labelledby="tab-cost" hidden>
+      <div class="toolbar" aria-label="成本率筛选">
+        <div class="field">
+          <label for="cost-month">月份</label>
+          <select id="cost-month"></select>
+        </div>
+        <div class="field">
+          <label for="cost-ot">订单类型</label>
+          <select id="cost-ot"></select>
+        </div>
+        <div class="field">
+          <label for="cost-thr">高成本阈值</label>
+          <select id="cost-thr">
+            <option value="0.5">≥ 50%</option>
+            <option value="0.6" selected>≥ 60%</option>
+            <option value="0.7">≥ 70%</option>
+            <option value="0.8">≥ 80%</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint" id="cost-scope"></p>
+
+      <div id="cost-kpis" class="kpis" aria-live="polite"></div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h3>成本率抓手 <span class="muted" id="cost-actions-meta"></span></h3>
+        </div>
+        <div id="cost-actions" class="actions-list"></div>
+      </section>
+
+      <div class="grid2">
+        <section class="panel">
+          <h3>月度趋势 <span class="muted" id="cost-trend-meta"></span></h3>
+          <div class="chart" id="cost-trend-chart"></div>
+        </section>
+        <section class="panel">
+          <h3>当月每日成本率 <span class="muted" id="cost-daily-meta"></span></h3>
+          <div class="chart" id="cost-daily-chart"></div>
+        </section>
+      </div>
+
+      <div class="grid2">
+        <section class="panel">
+          <h3>订单类型对比 <span class="muted">（当月）</span></h3>
+          <div class="tbl-wrap" id="cost-ot-table"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>成本率拆解与贡献度</h3>
+            <div class="pill-tabs" role="group" aria-label="成本率拆解维度">
+              <button type="button" data-dim="byChannel" aria-pressed="true">渠道</button>
+              <button type="button" data-dim="byProject" aria-pressed="false">项目</button>
+              <button type="button" data-dim="byHospital" aria-pressed="false">医院</button>
+              <button type="button" data-dim="byRisk" aria-pressed="false">风险类型</button>
+            </div>
+          </div>
+          <div id="cost-contrib" class="contrib-list" aria-label="成本率贡献度"></div>
+          <div class="tbl-wrap tbl-scroll" id="cost-dim-table"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h3>高成本品规榜 <span class="muted" id="cost-high-title"></span></h3>
+          <span class="muted" id="cost-high-count"></span>
+        </div>
+        <div class="tbl-wrap tbl-scroll" id="cost-high-table"></div>
+      </section>
+
+      <section class="panel">
+        <h3>&gt;100% 异常品规 <span class="muted" id="cost-anomaly-meta"></span></h3>
+        <div class="tbl-wrap tbl-scroll" id="cost-anomaly-table"></div>
+      </section>
+
+      <p class="footnote" id="cost-note"></p>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="cfg-title" id="cfg-card">
+      <div id="cfg-form-wrap">
+        <h2 id="cfg-title">连接数据库</h2>
+        <p id="cfg-desc">只读连接业务 MySQL（默认库 <code>rz_health_inquiry</code>）。连接信息只保存在本机应用数据目录，不会写入源码。</p>
+        <form id="cfg-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cfg-host">主机</label>
+              <input type="text" id="cfg-host" placeholder="数据库主机地址" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="cfg-port">端口</label>
+              <input type="number" id="cfg-port" value="3306" min="1" max="65535" />
+            </div>
+            <div class="field">
+              <label for="cfg-user">用户名（只读账号）</label>
+              <input type="text" id="cfg-user" placeholder="只读账号" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="cfg-db">数据库</label>
+              <input type="text" id="cfg-db" placeholder="rz_health_inquiry" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="field full">
+              <label for="cfg-pass">密码</label>
+              <input type="password" id="cfg-pass" autocomplete="off" />
+            </div>
+          </div>
+          <div class="form-error" id="cfg-error" role="alert"></div>
+          <div class="actions">
+            <button type="button" class="btn" id="cfg-cancel" hidden>返回看板</button>
+            <button type="submit" class="btn primary" id="cfg-submit">测试并保存</button>
+          </div>
+        </form>
+      </div>
+      <div id="cfg-fatal" hidden>
+        <h2 id="fatal-title">无法启动数据看板</h2>
+        <p id="fatal-desc"></p>
+        <div class="actions">
+          <button type="button" class="btn primary" id="fatal-retry">重试</button>
+        </div>
+      </div>
+      <div id="cfg-login" hidden>
+        <h2 id="login-title">局域网访问验证</h2>
+        <p>请输入访问口令后进入医生运营看板。口令由运行局域网服务的同事提供。</p>
+        <form id="login-form" novalidate>
+          <div class="field full">
+            <label for="login-pass">访问口令</label>
+            <input type="password" id="login-pass" autocomplete="current-password" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 ABCD-EFGH（不区分大小写）" />
+          </div>
+          <div class="form-error" id="login-error" role="alert"></div>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="login-submit">进入看板</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
