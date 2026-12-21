@@ -20,10 +20,10 @@
 
 - [浏览应用源码 / Browse source](newmax-apps/app-4b00ea76-2f43-48dc-96dd-e2ecd5c542de-528f959c-6a7a-44db-83c6-f74f9e7033c4/)
 - [应用原始文档 / App documentation](newmax-apps/app-4b00ea76-2f43-48dc-96dd-e2ecd5c542de-528f959c-6a7a-44db-83c6-f74f9e7033c4/README.md)
-- 版本 / Version: 1\.0\.1
+- 版本 / Version: 1\.1\.1
 - NewMax runtime: ^1\.0\.0
 - 权限 / Permissions: files\.appData
-- [本次发布 / Release](https://github.com/yang98623/newmax-app-shares/releases/tag/app-2aa0797e-2b05-4070-85e5-0bbcd822270d)
+- [本次发布 / Release](https://github.com/yang98623/newmax-app-shares/releases/tag/app-1d3cf0d4-15b5-4d87-a122-1507f27b69c5)
 
 ## 安装 / Install
 
@@ -33,7 +33,7 @@
 4. 检查来源与权限后，点击「信任并安装」。 / Review the publisher and permissions, then choose Trust and install.
 
 ```text
-NEWMAX-APP:1:yang98623/newmax-app-shares/app-2aa0797e-2b05-4070-85e5-0bbcd822270d:53c433bc0ba8dc9b185017c1e16c4e882ba0d126ec75543c9cd3e39fc59ec34d
+NEWMAX-APP:1:yang98623/newmax-app-shares/app-1d3cf0d4-15b5-4d87-a122-1507f27b69c5:53d7ae7fb5c240e3b7702a23c2312276a5179982e56c5ae3db7f997e55db6be1
 ```
 
 无需 GitHub 登录；安装后需手动打开应用。口令对应此版本，旧口令不会自动升级。

@@ -3,7 +3,7 @@
   "id": "app-4b00ea76-2f43-48dc-96dd-e2ecd5c542de-528f959c-6a7a-44db-83c6-f74f9e7033c4",
   "name": "医生运营看板",
   "icon": "symbol:sticky_note_2:clay",
-  "version": "1.0.1",
+  "version": "1.1.1",
   "description": "直连业务库（rz_health_inquiry / rz_health_order）实时聚合的医生运营看板：每日接诊效率、问诊转化漏斗（含待支付/已取消）、上周同期/上月同期对比、医生四象限与医生榜（阈值统一、医生×成本率联动）、运营抓手与一键日报，以及先医后药成本率、贡献度分析与高成本品规监控；可移植运行环境（macOS 自带运行时、内嵌数据库驱动，Windows/Linux/Intel Mac 一键准备）；另附可选局域网 Web 模式（窗口顶栏「局域网」开关一键开启/停止，也可命令行启动；同网段浏览器经访问口令访问）；另提供离线一键部署安装包（scripts/build_offline_bundle.py 生成到 dist/：macOS-arm64 含自带运行时、通用版需本机 Python 3.9+；解压双击安装后在后台以局域网 Web 方式运行，安装与运行全程不联网、仅限内网分发，不含数据库凭据/口令/缓存）。",
   "standard": {
     "id": "newmax.local-app",
